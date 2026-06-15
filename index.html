@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4f8ef7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BAC Vocab">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>BAC Vocab Zone</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;
+  --accent:#4f8ef7;--accent2:#a78bfa;
+  --text:#f0f2ff;--muted:#7a80a0;
+  --border:rgba(255,255,255,0.09);
+  --correct:#22c55e;--wrong:#ef4444;
+  --r:12px;--rs:8px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;display:flex;flex-direction:column}
+
+/* ── NAV ── */
+.nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem 1.25rem;
+  background:rgba(15,17,23,.96);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  position:relative;z-index:50;
+}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
+.logo span{color:var(--accent)}
+.nav-back{
+  background:none;border:none;color:var(--muted);
+  font-size:1.3rem;cursor:pointer;padding:4px 8px 4px 0;
+  display:none;align-items:center;gap:6px;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:500;
+}
+.nav-back.show{display:flex}
+.nav-title{font-size:14px;font-weight:500;color:var(--text);position:absolute;left:50%;transform:translateX(-50%)}
+
+/* ── VIEWS ── */
+.view{flex:1;overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+.view.active{display:block}
+
+/* ── HOME ── */
+.home-hero{padding:2rem 1.25rem 1.25rem;text-align:center}
+.home-hero .eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem}
+.home-hero h1{font-family:'Space Grotesk',sans-serif;font-size:1.7rem;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-bottom:.5rem}
+.home-hero h1 em{font-style:normal;color:var(--accent2)}
+.home-hero p{font-size:13px;color:var(--muted);line-height:1.6;max-width:300px;margin:0 auto}
+
+.topics{padding:.75rem 1.25rem 2rem;display:flex;flex-direction:column;gap:.75rem}
+.topic-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.1rem 1.25rem;
+  cursor:pointer;transition:border-color .15s,background .15s;
+  display:flex;align-items:center;gap:1rem;
+}
+.topic-card:active{background:var(--surface2)}
+.topic-icon{font-size:1.8rem;flex-shrink:0}
+.topic-info{flex:1;min-width:0}
+.topic-info h2{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:600;margin-bottom:2px}
+.topic-info p{font-size:12px;color:var(--muted);line-height:1.4}
+.topic-arrow{color:var(--muted);font-size:1.1rem}
+
+/* ── ACTIVITY PICKER ── */
+.picker{padding:1.25rem}
+.picker-topic{font-size:13px;color:var(--muted);margin-bottom:1rem;text-align:center}
+.act-cards{display:flex;flex-direction:column;gap:.75rem}
+.act-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.1rem 1.25rem;
+  cursor:pointer;transition:border-color .15s;
+  display:flex;align-items:center;gap:1rem;
+}
+.act-card:active{background:var(--surface2)}
+.act-icon{font-size:1.6rem;flex-shrink:0;width:44px;height:44px;background:var(--surface2);border-radius:var(--rs);display:flex;align-items:center;justify-content:center}
+.act-info h3{font-size:.9rem;font-weight:500;margin-bottom:2px}
+.act-info p{font-size:12px;color:var(--muted)}
+
+/* ── DRAG MATCH ── */
+.game-wrap{padding:1rem 1.25rem 2rem}
+.game-top{margin-bottom:1rem}
+.game-top h2{font-size:1rem;font-weight:600;margin-bottom:3px}
+.game-top p{font-size:12px;color:var(--muted)}
+.progress-bar{height:3px;background:var(--border);border-radius:2px;margin:.75rem 0;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease;width:0%}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.btn{padding:7px 13px;border-radius:var(--rs);font-size:12px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:background .12s}
+.btn:active{background:var(--surface2)}
+.btn.pri{background:rgba(79,142,247,.2);color:var(--accent);border-color:rgba(79,142,247,.35)}
+.match-board{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.col-head{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.words-col,.defs-col{display:flex;flex-direction:column;gap:6px}
+.word-card{
+  padding:9px 10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--rs);font-size:11px;font-weight:600;color:var(--text);
+  cursor:grab;user-select:none;touch-action:none;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  transition:border-color .15s,opacity .15s;letter-spacing:.01em;
+}
+.word-card.dragging{opacity:.3}
+.word-card.matched{cursor:default;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.07);color:var(--correct)}
+.word-card.wrong-flash{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.07)}
+.word-text{flex:1;pointer-events:none}
+.def-slot{
+  padding:8px 10px;background:rgba(255,255,255,.03);
+  border:1px dashed rgba(255,255,255,.12);border-radius:var(--rs);
+  font-size:11px;color:var(--muted);min-height:48px;
+  display:flex;align-items:center;gap:6px;
+  line-height:1.5;position:relative;transition:border-color .15s,background .15s;
+}
+.def-slot.over{border-color:var(--accent);background:rgba(79,142,247,.08);color:var(--text)}
+.def-slot.matched{border-style:solid;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.06);color:#86efac}
+.placed-word{
+  position:absolute;top:-1px;right:-1px;
+  background:rgba(34,197,94,.15);color:var(--correct);
+  border:1px solid rgba(34,197,94,.3);border-radius:0 var(--rs) 0 var(--rs);
+  font-size:9px;font-weight:700;padding:2px 7px;letter-spacing:.03em;
+}
+.def-text{flex:1}
+.speak-btn{
+  flex-shrink:0;width:24px;height:24px;border-radius:50%;
+  border:1px solid var(--border);background:var(--surface2);
+  color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+  transition:background .12s,color .12s;
+}
+.speak-btn:active{background:rgba(79,142,247,.2);color:var(--accent)}
+.speak-btn.speaking{background:rgba(79,142,247,.2);color:var(--accent)}
+.score-box{
+  margin-top:.75rem;font-size:13px;color:var(--muted);
+  padding:10px 14px;border-radius:var(--rs);
+  background:var(--surface);border:1px solid var(--border);min-height:42px;
+}
+.score-box b{color:var(--text)}
+.score-box.win{color:var(--correct);background:rgba(34,197,94,.06);border-color:rgba(34,197,94,.2)}
+.score-box.empty{background:transparent;border-color:transparent}
+
+/* ── CROSSWORD ── */
+.cw-wrap{padding:1rem 1.25rem 2rem}
+.cw-top{margin-bottom:1rem}
+.cw-top h2{font-size:1rem;font-weight:600;margin-bottom:3px}
+.cw-top p{font-size:12px;color:var(--muted)}
+.cw-scroll{overflow-x:auto;margin-bottom:.75rem;-webkit-overflow-scrolling:touch}
+table.cw{border-collapse:collapse}
+table.cw td{width:30px;height:30px;padding:0;position:relative;border:1px solid rgba(255,255,255,.1);background:var(--surface)}
+table.cw td.blk{background:var(--bg);border-color:var(--bg)}
+table.cw td input{width:100%;height:100%;background:transparent;border:none;color:var(--text);text-align:center;font-size:13px;font-weight:600;text-transform:uppercase;outline:none;cursor:pointer;padding:0;caret-color:transparent;font-family:'Space Grotesk',sans-serif}
+table.cw td input:focus{background:rgba(79,142,247,.2)}
+table.cw td input.ok{background:rgba(34,197,94,.15);color:var(--correct)}
+table.cw td input.no{background:rgba(239,68,68,.15);color:var(--wrong)}
+table.cw td input.rev{background:rgba(167,139,250,.15);color:var(--accent2)}
+.cnum{position:absolute;top:1px;left:2px;font-size:7px;color:var(--muted);pointer-events:none;line-height:1;z-index:1}
+.cw-clues{margin-top:.75rem}
+.clue-group-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:.75rem 0 .4rem;padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+.ci{font-size:12px;color:var(--muted);padding:5px 8px;border-radius:6px;cursor:pointer;line-height:1.5;margin-bottom:2px}
+.ci:active{background:var(--surface2)}
+.ci.on{background:rgba(79,142,247,.12);color:var(--accent)}
+.ci b{color:var(--text);font-weight:500}
+
+/* ── INSTALL BANNER ── */
+.install-banner{
+  margin:0 1.25rem 1rem;padding:.9rem 1.1rem;
+  background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.25);
+  border-radius:var(--r);display:flex;align-items:center;gap:.75rem;
+}
+.install-banner p{font-size:12px;color:var(--text);line-height:1.5;flex:1}
+.install-banner p b{color:var(--accent)}
+.install-btn{padding:7px 13px;background:var(--accent);color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:'Inter',sans-serif}
+
+footer{text-align:center;padding:1rem;font-size:11px;color:var(--muted);flex-shrink:0;border-top:1px solid var(--border)}
+footer span{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-back" id="nav-back" onclick="goBack()">← Back</button>
+  <div class="logo">BAC <span>Vocab</span> Zone</div>
+  <div style="width:60px"></div>
+</nav>
+
+<!-- HOME VIEW -->
+<div class="view active" id="view-home">
+  <div class="home-hero">
+    <p class="eyebrow">BAC English · Algeria</p>
+    <h1>Master your <em>vocabulary</em></h1>
+    <p>Interactive crosswords and matching activities for BAC English exam success.</p>
+  </div>
+
+  <div id="install-banner-wrap"></div>
+
+  <div class="topics" id="topics-list"></div>
+</div>
+
+<!-- PICKER VIEW -->
+<div class="view" id="view-picker">
+  <div class="picker">
+    <p class="picker-topic" id="picker-topic-name"></p>
+    <div class="act-cards">
+      <div class="act-card" onclick="startActivity('drag')">
+        <div class="act-icon">🎯</div>
+        <div class="act-info">
+          <h3>Drag &amp; Match</h3>
+          <p>Drag each word onto its correct definition. Audio included.</p>
+        </div>
+        <span style="color:var(--muted)">›</span>
+      </div>
+      <div class="act-card" onclick="startActivity('crossword')">
+        <div class="act-icon">⬛</div>
+        <div class="act-info">
+          <h3>Crossword</h3>
+          <p>Fill in the crossword grid using the clues provided.</p>
+        </div>
+        <span style="color:var(--muted)">›</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DRAG MATCH VIEW -->
+<div class="view" id="view-drag">
+  <div class="game-wrap">
+    <div class="game-top">
+      <h2>Match the words</h2>
+      <p>Drag each word onto its definition · tap 🔊 to hear it</p>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="drag-progress"></div></div>
+    <div class="btns">
+      <button class="btn pri" onclick="checkDrag()">Check</button>
+      <button class="btn" onclick="buildDrag()">Shuffle</button>
+      <button class="btn" onclick="readAllWords()">🔊 All</button>
+    </div>
+    <div class="match-board">
+      <div><p class="col-head">Words</p><div class="words-col" id="words-col"></div></div>
+      <div><p class="col-head">Definitions</p><div class="defs-col" id="defs-col"></div></div>
+    </div>
+    <div class="score-box empty" id="drag-score"></div>
+  </div>
+</div>
+
+<!-- CROSSWORD VIEW -->
+<div class="view" id="view-crossword">
+  <div class="cw-wrap">
+    <div class="cw-top">
+      <h2>Crossword</h2>
+      <p>Tap a clue then type your answer · use arrow keys to move</p>
+    </div>
+    <div class="btns">
+      <button class="btn pri" onclick="checkCW()">Check</button>
+      <button class="btn" onclick="revealCW()">Reveal</button>
+      <button class="btn" onclick="resetCW()">Reset</button>
+    </div>
+    <div class="cw-scroll"><table class="cw" id="cw-grid"></table></div>
+    <div class="score-box empty" id="cw-score"></div>
+    <div class="cw-clues" id="cw-clues"></div>
+  </div>
+</div>
+
+<footer>Made by <span>Youcef Baba Aissa</span> · BAC Vocab Zone</footer>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const TOPICS = [
+  {
+    id:"ethics", title:"Ethics in Business", icon:"⚖️",
+    desc:"Embezzlement, bribery, fraud and corporate responsibility",
+    words:[
+      {word:"EMBEZZLEMENT",  def:"Theft of money entrusted to someone by their employer"},
+      {word:"BRIBERY",       def:"Offering money or gifts to dishonestly influence a decision"},
+      {word:"CORRUPT",       def:"Dishonest and willing to break rules for personal gain"},
+      {word:"INVOICE",       def:"A bill listing goods or services provided and their cost"},
+      {word:"WHISTLEBLOWING",def:"Reporting illegal or unethical acts within an organisation"},
+      {word:"ILLEGAL",       def:"Forbidden by law and not permitted by legislation"},
+      {word:"STEALING",      def:"Taking something belonging to another without permission"},
+      {word:"TRANSPARENCY",  def:"Openness and clarity in how a business operates"},
+      {word:"TRADE",         def:"The exchange of goods or services between parties"},
+      {word:"FRAUD",         def:"Deliberate deception carried out to gain money or advantage"},
+    ],
+    crossword:[
+      {w:"TRANSPARENCY", clue:"Openness in business operations",         dir:"A",r:0, c:0, n:1},
+      {w:"TRADE",        clue:"Exchange of goods between parties",        dir:"A",r:2, c:0, n:3},
+      {w:"ILLEGAL",      clue:"Against the law",                          dir:"A",r:4, c:0, n:5},
+      {w:"CORRUPT",      clue:"Dishonest; willing to break rules for gain",dir:"A",r:6, c:0, n:7},
+      {w:"INVOICE",      clue:"Bill for goods or services",               dir:"A",r:8, c:2, n:9},
+      {w:"BRIBERY",      clue:"Paying someone to act dishonestly",        dir:"A",r:10,c:1, n:11},
+      {w:"FRAUD",        clue:"Deception to gain money illegally",        dir:"A",r:12,c:0, n:13},
+      {w:"STEALING",     clue:"Taking what belongs to another",           dir:"D",r:0, c:0, n:2},
+      {w:"EMBEZZLEMENT", clue:"Theft of money held in trust",             dir:"D",r:0, c:4, n:4},
+      {w:"WHISTLEBLOWING",clue:"Exposing wrongdoing in an organisation",  dir:"D",r:0, c:9, n:6},
+    ]
+  },
+  {
+    id:"technology", title:"Technology & Modern Life", icon:"💻",
+    desc:"Digital innovation, AI and the connected world",
+    words:[
+      {word:"ALGORITHM",    def:"A step-by-step set of rules for a computer to follow"},
+      {word:"AUTOMATION",   def:"Using machines to perform tasks without human involvement"},
+      {word:"CYBERSECURITY",def:"Protection of computer systems from digital attacks"},
+      {word:"ENCRYPTION",   def:"Converting data into a coded form to prevent unauthorised access"},
+      {word:"INNOVATION",   def:"Introducing new ideas, methods or technologies"},
+      {word:"SURVEILLANCE", def:"Close observation of a person or group using technology"},
+      {word:"BANDWIDTH",    def:"Amount of data that can be transmitted over a connection"},
+      {word:"OBSOLETE",     def:"No longer used because replaced by something newer"},
+      {word:"VIRTUAL",      def:"Existing online or in a simulated computer environment"},
+      {word:"NETWORK",      def:"A system of connected computers or devices"},
+    ],
+    crossword:[
+      {w:"ALGORITHM",    clue:"Rules for a computer to solve a problem",   dir:"A",r:0, c:0, n:1},
+      {w:"AUTOMATION",   clue:"Machines doing tasks without human help",   dir:"A",r:2, c:1, n:3},
+      {w:"VIRTUAL",      clue:"Existing in a digital or simulated space",  dir:"A",r:4, c:0, n:5},
+      {w:"NETWORK",      clue:"Connected system of computers",             dir:"A",r:6, c:0, n:7},
+      {w:"OBSOLETE",     clue:"No longer used; replaced by newer tech",    dir:"A",r:8, c:1, n:9},
+      {w:"BANDWIDTH",    clue:"Data capacity of a connection",             dir:"A",r:10,c:0, n:11},
+      {w:"INNOVATION",   clue:"Introducing new ideas or technology",       dir:"D",r:0, c:5, n:2},
+      {w:"ENCRYPTION",   clue:"Coding data to prevent unauthorised access",dir:"D",r:0, c:8, n:4},
+      {w:"CYBERSECURITY",clue:"Protection against digital attacks",        dir:"D",r:2, c:0, n:6},
+      {w:"SURVEILLANCE", clue:"Watching people using technology",          dir:"D",r:4, c:7, n:8},
+    ]
+  },
+  {
+    id:"environment", title:"Environment & Ecology", icon:"🌍",
+    desc:"Climate change, pollution and environmental protection",
+    words:[
+      {word:"BIODIVERSITY", def:"The variety of plant and animal life in a particular habitat"},
+      {word:"DEFORESTATION",def:"Large-scale removal of trees from forested areas"},
+      {word:"ECOSYSTEM",    def:"A community of living organisms and their environment"},
+      {word:"EMISSIONS",    def:"Gases released into the atmosphere, especially CO2"},
+      {word:"CONSERVATION", def:"The protection and preservation of natural resources"},
+      {word:"POLLUTION",    def:"Introduction of harmful substances into the environment"},
+      {word:"RECYCLING",    def:"Converting waste materials into reusable products"},
+      {word:"DROUGHT",      def:"A long period of abnormally low rainfall"},
+      {word:"SUSTAINABLE",  def:"Able to be maintained without damaging the environment"},
+      {word:"EXTINCTION",   def:"The permanent disappearance of a species from Earth"},
+    ],
+    crossword:[
+      {w:"SUSTAINABLE",  clue:"Maintained without harming the environment",dir:"A",r:0, c:0, n:1},
+      {w:"RECYCLING",    clue:"Converting waste into reusable materials",   dir:"A",r:2, c:1, n:3},
+      {w:"DROUGHT",      clue:"Long period of very low rainfall",           dir:"A",r:4, c:2, n:5},
+      {w:"EMISSIONS",    clue:"Gases released into the atmosphere",         dir:"A",r:6, c:0, n:7},
+      {w:"ECOSYSTEM",    clue:"Community of organisms in their environment",dir:"A",r:8, c:0, n:9},
+      {w:"POLLUTION",    clue:"Harmful substances in the environment",      dir:"A",r:10,c:1, n:11},
+      {w:"BIODIVERSITY", clue:"Variety of life in a habitat",               dir:"D",r:0, c:0, n:2},
+      {w:"DEFORESTATION",clue:"Large-scale removal of trees",               dir:"D",r:0, c:5, n:4},
+      {w:"CONSERVATION", clue:"Protection of natural resources",            dir:"D",r:0, c:9, n:6},
+      {w:"EXTINCTION",   clue:"Permanent disappearance of a species",       dir:"D",r:4, c:6, n:8},
+    ]
+  },
+  {
+    id:"globalisation", title:"Globalisation & Society", icon:"🌐",
+    desc:"Trade, migration, cultural exchange and global interdependence",
+    words:[
+      {word:"MIGRATION",    def:"Movement of people from one country or region to another"},
+      {word:"OUTSOURCING",  def:"Hiring workers in another country to perform company tasks"},
+      {word:"INEQUALITY",   def:"Unequal distribution of wealth or opportunities in society"},
+      {word:"MULTINATIONAL",def:"A company that operates in many different countries"},
+      {word:"DIPLOMACY",    def:"Management of international relations through negotiation"},
+      {word:"TARIFF",       def:"A tax imposed on imported or exported goods"},
+      {word:"REFUGEE",      def:"A person forced to flee their country due to conflict or danger"},
+      {word:"POVERTY",      def:"The state of being extremely poor and lacking basic necessities"},
+      {word:"DEPENDENCY",   def:"Relying on another country for essential goods or support"},
+      {word:"EMBARGO",      def:"An official ban on trade with a particular country"},
+    ],
+    crossword:[
+      {w:"DIPLOMACY",    clue:"Managing international relations",          dir:"A",r:0, c:0, n:1},
+      {w:"TARIFF",       clue:"Tax on imported or exported goods",         dir:"A",r:2, c:2, n:3},
+      {w:"REFUGEE",      clue:"Person fleeing danger in their country",    dir:"A",r:4, c:1, n:5},
+      {w:"POVERTY",      clue:"State of being extremely poor",             dir:"A",r:6, c:0, n:7},
+      {w:"EMBARGO",      clue:"Official ban on trade with a country",      dir:"A",r:8, c:2, n:9},
+      {w:"DEPENDENCY",   clue:"Relying on another country for essentials", dir:"A",r:10,c:0, n:11},
+      {w:"MIGRATION",    clue:"Movement of people between countries",      dir:"D",r:0, c:4, n:2},
+      {w:"OUTSOURCING",  clue:"Hiring foreign workers for company tasks",  dir:"D",r:0, c:7, n:4},
+      {w:"INEQUALITY",   clue:"Unequal distribution of wealth",            dir:"D",r:2, c:0, n:6},
+      {w:"MULTINATIONAL",clue:"Company operating in many countries",       dir:"D",r:4, c:9, n:8},
+    ]
+  },
+  {
+    id:"health", title:"Health & Science", icon:"🔬",
+    desc:"Medicine, public health, research and scientific discovery",
+    words:[
+      {word:"VACCINATION", def:"Injecting a substance to give immunity against a disease"},
+      {word:"EPIDEMIC",    def:"A widespread outbreak of a disease in a region or community"},
+      {word:"ANTIBIOTIC",  def:"A medicine that kills or stops the growth of bacteria"},
+      {word:"DIAGNOSIS",   def:"Identifying a disease or condition from its symptoms"},
+      {word:"IMMUNITY",    def:"The body's ability to resist a particular infection or disease"},
+      {word:"NUTRITION",   def:"The process of obtaining food necessary for health and growth"},
+      {word:"METABOLISM",  def:"Chemical processes in the body that convert food into energy"},
+      {word:"SYMPTOM",     def:"A physical sign that indicates the presence of a disease"},
+      {word:"OBESITY",     def:"The condition of being very overweight, posing serious health risks"},
+      {word:"THERAPY",     def:"Treatment intended to relieve or improve a medical condition"},
+    ],
+    crossword:[
+      {w:"VACCINATION", clue:"Injection giving immunity to a disease",    dir:"A",r:0, c:0, n:1},
+      {w:"ANTIBIOTIC",  clue:"Medicine that kills bacteria",              dir:"A",r:2, c:1, n:3},
+      {w:"DIAGNOSIS",   clue:"Identifying a disease from its symptoms",   dir:"A",r:4, c:0, n:5},
+      {w:"NUTRITION",   clue:"Obtaining food for health and growth",      dir:"A",r:6, c:2, n:7},
+      {w:"METABOLISM",  clue:"Body processes converting food to energy",  dir:"A",r:8, c:0, n:9},
+      {w:"OBESITY",     clue:"Condition of being dangerously overweight", dir:"A",r:10,c:1, n:11},
+      {w:"EPIDEMIC",    clue:"Widespread disease outbreak in a region",   dir:"D",r:0, c:5, n:2},
+      {w:"IMMUNITY",    clue:"Body's resistance to infection",            dir:"D",r:0, c:8, n:4},
+      {w:"SYMPTOM",     clue:"Physical sign of a disease",                dir:"D",r:2, c:0, n:6},
+      {w:"THERAPY",     clue:"Treatment for a medical condition",         dir:"D",r:4, c:7, n:8},
+    ]
+  }
+];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let currentTopic = null;
+let currentActivity = null;
+let dragMatched = {};
+let dragWord = null, touchWord = null, touchClone = null;
+let cwAnsGrid = [], cwNumGrid = [];
+let cwDir = 'A';
+const CW_ROWS = 15, CW_COLS = 14;
+
+// ══════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════
+const views = ['home','picker','drag','crossword'];
+function showView(id){
+  views.forEach(v => document.getElementById('view-'+v).classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.getElementById('view-'+id).scrollTop = 0;
+  currentActivity = id === 'drag' || id === 'crossword' ? id : null;
+  const back = document.getElementById('nav-back');
+  back.classList.toggle('show', id !== 'home');
+}
+function goBack(){
+  if(currentActivity) showView('picker');
+  else if(document.getElementById('view-picker').classList.contains('active')) showView('home');
+  else showView('home');
+}
+
+// ══════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════
+function renderHome(){
+  const list = document.getElementById('topics-list');
+  list.innerHTML = TOPICS.map(t=>`
+    <div class="topic-card" onclick="selectTopic('${t.id}')">
+      <span class="topic-icon">${t.icon}</span>
+      <div class="topic-info">
+        <h2>${t.title}</h2>
+        <p>${t.desc}</p>
+      </div>
+      <span class="topic-arrow">›</span>
+    </div>
+  `).join('');
+}
+
+function selectTopic(id){
+  currentTopic = TOPICS.find(t=>t.id===id);
+  document.getElementById('picker-topic-name').textContent = currentTopic.title;
+  showView('picker');
+}
+
+function startActivity(type){
+  if(type==='drag'){ buildDrag(); showView('drag'); }
+  else { buildCW(); showView('crossword'); }
+}
+
+// ══════════════════════════════════════════
+// TTS
+// ══════════════════════════════════════════
+let speakingText = null;
+function speak(text, btn){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  if(speakingText===text){ speakingText=null; if(btn)btn.classList.remove('speaking'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='en-GB'; u.rate=0.88; u.pitch=1;
+  speakingText = text;
+  if(btn) btn.classList.add('speaking');
+  u.onend = ()=>{ if(btn)btn.classList.remove('speaking'); if(speakingText===text)speakingText=null; };
+  u.onerror = ()=>{ if(btn)btn.classList.remove('speaking'); speakingText=null; };
+  window.speechSynthesis.speak(u);
+}
+function readAllWords(){
+  if(!currentTopic||!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const words = currentTopic.words.map(w=>w.word.toLowerCase());
+  let i=0;
+  function next(){ if(i>=words.length)return; const u=new SpeechSynthesisUtterance(words[i]); u.lang='en-GB';u.rate=0.82;u.onend=()=>{i++;setTimeout(next,500);}; window.speechSynthesis.speak(u); }
+  next();
+}
+
+// ══════════════════════════════════════════
+// DRAG MATCH
+// ══════════════════════════════════════════
+function shuffle(a){ return [...a].sort(()=>Math.random()-.5); }
+
+function buildDrag(){
+  dragMatched={};
+  updateDragProgress();
+  const wc=document.getElementById('words-col');
+  const dc=document.getElementById('defs-col');
+  wc.innerHTML=''; dc.innerHTML='';
+  const sc=document.getElementById('drag-score');
+  sc.textContent=''; sc.className='score-box empty';
+
+  const wordOrder=shuffle(currentTopic.words);
+  const defOrder=shuffle(currentTopic.words);
+
+  wordOrder.forEach(item=>{
+    const card=document.createElement('div');
+    card.className='word-card'; card.dataset.word=item.word;
+    card.draggable=true;
+    card.innerHTML=`<span class="word-text">${item.word}</span><button class="speak-btn">🔊</button>`;
+    card.querySelector('.speak-btn').addEventListener('click',e=>{e.stopPropagation();speak(item.word.toLowerCase(),e.currentTarget);});
+    card.addEventListener('dragstart',e=>{ if(card.classList.contains('matched'))return e.preventDefault(); dragWord=item.word; card.classList.add('dragging'); });
+    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+    card.addEventListener('touchstart',e=>onTS(e,item.word),{passive:false});
+    card.addEventListener('touchmove',onTM,{passive:false});
+    card.addEventListener('touchend',onTE,{passive:false});
+    wc.appendChild(card);
+  });
+
+  defOrder.forEach(item=>{
+    const slot=document.createElement('div');
+    slot.className='def-slot'; slot.dataset.word=item.word;
+    slot.innerHTML=`<span class="def-text">${item.def}</span><button class="speak-btn">🔊</button>`;
+    slot.querySelector('.speak-btn').addEventListener('click',e=>{e.stopPropagation();speak(item.def,e.currentTarget);});
+    slot.addEventListener('dragover',e=>{e.preventDefault();if(!slot.classList.contains('matched'))slot.classList.add('over');});
+    slot.addEventListener('dragleave',()=>slot.classList.remove('over'));
+    slot.addEventListener('drop',e=>{e.preventDefault();slot.classList.remove('over');tryMatch(dragWord,item.word,slot);dragWord=null;});
+    dc.appendChild(slot);
+  });
+}
+
+function updateDragProgress(){
+  const pct=(Object.keys(dragMatched).length/(currentTopic?currentTopic.words.length:10))*100;
+  document.getElementById('drag-progress').style.width=pct+'%';
+}
+
+function tryMatch(dropped,slotWord,slot){
+  if(!dropped) return;
+  if(dropped===slotWord){
+    dragMatched[dropped]=true; updateDragProgress();
+    slot.classList.add('matched');
+    const b=document.createElement('span'); b.className='placed-word'; b.textContent=dropped; slot.appendChild(b);
+    const defText=slot.querySelector('.def-text').textContent;
+    setTimeout(()=>speak(dropped.toLowerCase()+'. '+defText,null),200);
+    const card=document.querySelector(`.word-card[data-word="${dropped}"]`);
+    if(card){card.classList.add('matched');card.draggable=false;}
+    if(Object.keys(dragMatched).length===currentTopic.words.length){
+      setTimeout(()=>{const sc=document.getElementById('drag-score');sc.textContent='🎉 All words matched correctly!';sc.className='score-box win';speak('Excellent! You matched all the words correctly!',null);},300);
+    }
+  } else {
+    const card=document.querySelector(`.word-card[data-word="${dropped}"]`);
+    if(card){card.classList.add('wrong-flash');setTimeout(()=>card.classList.remove('wrong-flash'),500);}
+    speak('Try again',null);
+  }
+}
+
+function checkDrag(){
+  const total=currentTopic.words.length, done=Object.keys(dragMatched).length;
+  const sc=document.getElementById('drag-score');
+  sc.className='score-box';
+  if(done===total){sc.textContent='🎉 Perfect! All '+total+' words matched!';sc.className='score-box win';}
+  else sc.innerHTML=`<b>${done} / ${total}</b> words matched correctly`;
+}
+
+// Touch drag
+function onTS(e,word){
+  const card=e.currentTarget;
+  if(card.classList.contains('matched'))return;
+  touchWord=word; dragWord=word;
+  const rect=card.getBoundingClientRect();
+  touchClone=card.cloneNode(true);
+  touchClone.style.cssText=`position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;opacity:.75;z-index:9999;pointer-events:none;margin:0;`;
+  document.body.appendChild(touchClone); card.classList.add('dragging'); e.preventDefault();
+}
+function onTM(e){ if(!touchClone)return; const t=e.touches[0]; touchClone.style.top=(t.clientY-20)+'px'; touchClone.style.left=(t.clientX-50)+'px'; e.preventDefault(); }
+function onTE(e){
+  if(!touchClone)return;
+  const t=e.changedTouches[0]; touchClone.remove(); touchClone=null;
+  const card=document.querySelector(`.word-card[data-word="${touchWord}"]`);
+  if(card)card.classList.remove('dragging');
+  const el=document.elementFromPoint(t.clientX,t.clientY);
+  const slot=el&&el.closest('.def-slot');
+  if(slot&&!slot.classList.contains('matched')) tryMatch(touchWord,slot.dataset.word,slot);
+  touchWord=null; dragWord=null;
+}
+
+// ══════════════════════════════════════════
+// CROSSWORD
+// ══════════════════════════════════════════
+function buildCW(){
+  cwAnsGrid=Array.from({length:CW_ROWS},()=>Array(CW_COLS).fill(''));
+  cwNumGrid=Array.from({length:CW_ROWS},()=>Array(CW_COLS).fill(''));
+  const words=currentTopic.crossword;
+  words.forEach(w=>{
+    for(let i=0;i<w.w.length;i++){
+      const r=w.dir==='A'?w.r:w.r+i;
+      const c=w.dir==='A'?w.c+i:w.c;
+      if(r<CW_ROWS&&c<CW_COLS){cwAnsGrid[r][c]=w.w[i];if(i===0)cwNumGrid[r][c]=w.n;}
+    }
+  });
+  const tbl=document.getElementById('cw-grid'); tbl.innerHTML='';
+  for(let r=0;r<CW_ROWS;r++){
+    const tr=document.createElement('tr');
+    for(let c=0;c<CW_COLS;c++){
+      const td=document.createElement('td');
+      if(!cwAnsGrid[r][c]){ td.classList.add('blk'); }
+      else {
+        if(cwNumGrid[r][c]){const s=document.createElement('span');s.className='cnum';s.textContent=cwNumGrid[r][c];td.appendChild(s);}
+        const inp=document.createElement('input');
+        inp.maxLength=1; inp.dataset.r=r; inp.dataset.c=c;
+        inp.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().slice(-1);e.target.classList.remove('ok','no','rev');cwAdvance(r,c);});
+        inp.addEventListener('keydown',e=>{
+          if(e.key==='Backspace'&&!inp.value)cwRetreat(r,c);
+          if(e.key==='ArrowRight'){e.preventDefault();const n=cwGI(r,c+1);if(n)n.focus();}
+          if(e.key==='ArrowLeft'){e.preventDefault();const n=cwGI(r,c-1);if(n)n.focus();}
+          if(e.key==='ArrowDown'){e.preventDefault();const n=cwGI(r+1,c);if(n)n.focus();}
+          if(e.key==='ArrowUp'){e.preventDefault();const n=cwGI(r-1,c);if(n)n.focus();}
+        });
+        inp.addEventListener('focus',()=>cwHL(r,c));
+        td.appendChild(inp);
+      }
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  buildCWClues(words);
+  document.getElementById('cw-score').textContent=''; document.getElementById('cw-score').className='score-box empty';
+}
+
+function cwGI(r,c){return document.querySelector(`#cw-grid input[data-r="${r}"][data-c="${c}"]`);}
+function cwAdvance(r,c){const n=cwDir==='A'?cwGI(r,c+1):cwGI(r+1,c);if(n)n.focus();}
+function cwRetreat(r,c){const n=cwDir==='A'?cwGI(r,c-1):cwGI(r-1,c);if(n){n.focus();n.value='';}}
+
+function cwHL(r,c){
+  document.querySelectorAll('#cw-grid input').forEach(i=>{if(!i.classList.contains('ok')&&!i.classList.contains('rev'))i.style.background='';});
+  const words=currentTopic.crossword;
+  const find=dir=>words.find(w=>w.dir===dir&&(dir==='A'?w.r===r&&c>=w.c&&c<w.c+w.w.length:w.c===c&&r>=w.r&&r<w.r+w.w.length));
+  let word=find(cwDir)||find(cwDir==='A'?'D':'A');
+  if(!word)return;
+  cwDir=word.dir;
+  for(let i=0;i<word.w.length;i++){
+    const ir=word.dir==='A'?word.r:word.r+i;
+    const ic=word.dir==='A'?word.c+i:word.c;
+    const inp=cwGI(ir,ic);
+    if(inp&&!inp.classList.contains('ok')&&!inp.classList.contains('rev'))inp.style.background='rgba(79,142,247,.2)';
+  }
+  hlCWClue(word.n,word.dir);
+}
+
+function hlCWClue(n,dir){
+  document.querySelectorAll('.ci').forEach(e=>e.classList.remove('on'));
+  const el=document.querySelector(`.ci[data-n="${n}"][data-d="${dir}"]`);
+  if(el){el.classList.add('on');el.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+
+function buildCWClues(words){
+  const el=document.getElementById('cw-clues'); el.innerHTML='';
+  ['A','D'].forEach(dir=>{
+    const h=document.createElement('p'); h.className='clue-group-title'; h.textContent=dir==='A'?'Across':'Down'; el.appendChild(h);
+    words.filter(w=>w.dir===dir).sort((a,b)=>a.n-b.n).forEach(w=>{
+      const d=document.createElement('div'); d.className='ci'; d.dataset.n=w.n; d.dataset.d=w.dir;
+      d.innerHTML=`<b>${w.n}.</b> ${w.clue} <span style="opacity:.5">(${w.w.length})</span>`;
+      d.addEventListener('click',()=>{cwDir=w.dir;const inp=cwGI(w.r,w.c);if(inp)inp.focus();});
+      el.appendChild(d);
+    });
+  });
+}
+
+function checkCW(){
+  let ok=0,tot=0;
+  for(let r=0;r<CW_ROWS;r++)for(let c=0;c<CW_COLS;c++){
+    const inp=cwGI(r,c);if(!inp)continue;tot++;
+    if(inp.value===cwAnsGrid[r][c]){inp.classList.add('ok');inp.classList.remove('no');ok++;}
+    else if(inp.value){inp.classList.add('no');inp.classList.remove('ok');}
+  }
+  const sc=document.getElementById('cw-score'); sc.className='score-box';
+  if(ok===tot){sc.textContent='🎉 Perfect! All '+tot+' letters correct!';sc.className='score-box win';}
+  else sc.innerHTML=`<b>${ok} / ${tot}</b> letters correct`;
+}
+function revealCW(){
+  for(let r=0;r<CW_ROWS;r++)for(let c=0;c<CW_COLS;c++){const inp=cwGI(r,c);if(inp){inp.value=cwAnsGrid[r][c];inp.classList.add('rev');inp.classList.remove('ok','no');}}
+  const sc=document.getElementById('cw-score'); sc.textContent='All answers revealed.'; sc.className='score-box';
+}
+function resetCW(){
+  document.querySelectorAll('#cw-grid input').forEach(i=>{i.value='';i.classList.remove('ok','no','rev');i.style.background='';});
+  const sc=document.getElementById('cw-score'); sc.textContent=''; sc.className='score-box empty';
+}
+
+// ══════════════════════════════════════════
+// PWA INSTALL
+// ══════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const wrap=document.getElementById('install-banner-wrap');
+  wrap.innerHTML=`
+    <div class="install-banner">
+      <p>📲 <b>Install BAC Vocab Zone</b> on your home screen for offline use</p>
+      <button class="install-btn" onclick="installApp()">Install</button>
+    </div>`;
+});
+function installApp(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('install-banner-wrap').innerHTML='';});
+}
+
+// ══════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+renderHome();
+</script>
+</body>
+</html>
